@@ -1,4 +1,4 @@
-# Semantic Search with pgvector
+﻿# Semantic Search with pgvector
 
 Meaning-based search on the PostgreSQL you already know.
 Documents are stored as **384-dimension embeddings** (Sentence Transformers) in a
@@ -7,7 +7,7 @@ Documents are stored as **384-dimension embeddings** (Sentence Transformers) in 
 Searching **"how do I cancel"** finds **"Refund policy"**, though the two share no keywords.
 PostgreSQL full-text search returns nothing for the same query.
 
-> Live demo: `https://<your-app>` · API docs: `/docs`
+> **Live demo:** https://pgvector-semantic-search.onrender.com · [API docs](https://pgvector-semantic-search.onrender.com/docs) (free instance: first load after idle takes ~50 s)
 > ![screenshot](docs/screenshot.png)
 
 ## How it works
