@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semantic Search with pgvector</title>
+<style>
+  :root { color-scheme: light dark; --accent: #2f6fde; --muted: rgba(127,127,127,.15); }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 1100px; margin: 32px auto; padding: 0 20px; }
+  h1 { margin: 0 0 4px; }
+  .sub { margin: 0 0 20px; opacity: .7; }
+  form { display: flex; gap: 8px; margin-bottom: 10px; }
+  input { flex: 1; font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(127,127,127,.4); background: transparent; }
+  button { font: inherit; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 22px; }
+  .examples button { background: var(--muted); color: inherit; padding: 4px 10px; font-size: 13px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  .col h2 { font-size: 16px; margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .col h2 span { font-weight: 400; opacity: .6; font-size: 13px; }
+  .hit { border: 1px solid var(--muted); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .hit b { display: block; }
+  .hit small { opacity: .6; }
+  .hit p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+  .empty { opacity: .6; font-style: italic; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+  <h1>Semantic Search with pgvector</h1>
+  <p class="sub">The same query run two ways on PostgreSQL: meaning (pgvector cosine distance) vs keywords (full-text search). API docs: <a href="/docs">/docs</a></p>
+  <form id="f"><input id="q" placeholder="Ask anything, e.g. how do I cancel" autofocus><button>Search</button></form>
+  <div class="examples" id="ex"></div>
+  <div class="cols">
+    <div class="col"><h2>Semantic · pgvector <span id="ts"></span></h2><div id="sem"></div></div>
+    <div class="col"><h2>Keyword · full-text <span id="tk"></span></h2><div id="kw"></div></div>
+  </div>
+<script>
+const examples = ["how do I cancel", "can I get my money back", "use the app on a plane without wifi",
+                  "talk to a human", "is my information safe from hackers", "reset password link"];
+const ex = document.getElementById('ex');
+examples.forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+  b.onclick = () => { document.getElementById('q').value = t; run(t); }; ex.appendChild(b); });
+
+function render(el, timeEl, res) {
+  timeEl.textContent = `${res.took_ms} ms`;
+  el.replaceChildren();
+  if (!res.results.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'No results'; el.appendChild(p); return; }
+  res.results.forEach(h => {
+    const d = document.createElement('div'); d.className = 'hit';
+    const b = document.createElement('b'); b.textContent = h.title;
+    const s = document.createElement('small'); s.textContent = `${h.category ?? ''} · score ${h.score}`;
+    const p = document.createElement('p'); p.textContent = h.snippet;
+    d.append(b, s, p); el.appendChild(d);
+  });
+}
+async function run(q) {
+  if (!q.trim()) return;
+  const r = await fetch(`/compare?q=${encodeURIComponent(q)}&k=5`);
+  const j = await r.json();
+  if (!r.ok) { document.getElementById('sem').textContent = JSON.stringify(j); return; }
+  render(document.getElementById('sem'), document.getElementById('ts'), j.semantic);
+  render(document.getElementById('kw'), document.getElementById('tk'), j.keyword);
+}
+document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); run(document.getElementById('q').value); });
+</script>
+</body>
+</html>
