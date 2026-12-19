@@ -1,0 +1,10 @@
+# Lightweight runtime for small servers: ONNX Runtime (fastembed) instead of PyTorch.
+fastapi>=0.115,<1
+uvicorn>=0.30
+pydantic>=2.7,<3
+psycopg[binary]>=3.2,<4
+psycopg-pool>=3.2,<4
+pgvector>=0.3
+fastembed>=0.4
+numpy>=1.26
+python-dotenv>=1.0

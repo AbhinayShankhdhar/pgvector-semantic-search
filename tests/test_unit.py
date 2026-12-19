@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from app import repository as repo
-from app.embeddings import document_text, normalize
+from app.embeddings import document_text, make_embedder, normalize
 from app.evaluation import QueryResult, by_type, markdown_table, run_eval, summarize
 
 STOPWORDS = {"how", "do", "i", "a", "the", "to", "my", "of", "and", "you", "your", "at", "any", "in"}
@@ -110,3 +110,8 @@ def test_schema_dim_must_be_int():
 
 def test_semantic_sql_orders_by_cosine_distance():
     assert "ORDER BY embedding <=> %(q)s" in repo.SEMANTIC_SQL
+
+
+def test_unknown_embedding_backend_is_rejected():
+    with pytest.raises(ValueError, match="EMBEDDING_BACKEND"):
+        make_embedder("tensorflow", "any-model")

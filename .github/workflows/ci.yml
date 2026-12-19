@@ -60,5 +60,15 @@ jobs:
           for i in $(seq 1 60); do curl -fs localhost:8000/health && break; sleep 2; done
           curl -fs "localhost:8000/search?q=how%20do%20I%20cancel&k=3" | tee result.json
           grep -q "Refund policy" result.json
+      - name: Build and run the Render (ONNX) image against the same database
+        run: |
+          docker build -f Dockerfile.render -t semantic-search-render .
+          docker run -d --name render --network host \
+            -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/semantic_search \
+            -e PORT=8001 semantic-search-render
+          for i in $(seq 1 60); do curl -fs localhost:8001/health && break; sleep 2; done
+          curl -fs "localhost:8001/search?q=how%20do%20I%20cancel&k=3" | tee render.json
+          grep -q "Refund policy" render.json
+          docker stats --no-stream render
       - if: failure()
-        run: docker compose logs
+        run: docker compose logs; docker logs render || true

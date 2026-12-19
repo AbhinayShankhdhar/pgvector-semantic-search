@@ -151,27 +151,29 @@ Why structured data: in purely random 384-d vectors every point is almost equall
 distant from every other, so nearest neighbours are meaningless and HNSW recall drops
 to ~10% (`--data random` shows this). Real embeddings have low intrinsic dimension.
 
-## Deploy (free)
+## Deploy (free): Neon + Render
 
-**Database: [Neon](https://neon.tech)** (free Postgres that supports pgvector)
-1. Create a project and copy the connection string (it includes `sslmode=require`).
-2. The app runs `CREATE EXTENSION IF NOT EXISTS vector` itself on startup.
+```
+ browser ──► Render (free web service, Docker)  ──►  Neon (serverless PostgreSQL + pgvector)
+             FastAPI + all-MiniLM-L6-v2 on ONNX Runtime        same region (US East)
+```
 
-**App: [Hugging Face Spaces](https://huggingface.co/spaces)** (free Docker hosting with enough RAM for the model)
-1. Create a new Space → SDK **Docker** → blank.
-2. Add this block at the very top of the README in the Space repo:
-   ```yaml
-   ---
-   title: Semantic Search pgvector
-   sdk: docker
-   app_port: 8000
-   ---
-   ```
-3. In Space **Settings → Variables and secrets**, add the secret `DATABASE_URL` (your Neon string) and the variable `SEED_ON_STARTUP=true`.
-4. Push the repo to the Space. The first build takes a few minutes because it downloads PyTorch and the model.
+**Why ONNX on Render:** Render's free plan has 512 MB of RAM, which PyTorch alone nearly
+fills. `Dockerfile.render` runs the *same* `all-MiniLM-L6-v2` model through ONNX Runtime
+(`fastembed`) instead, selected with `EMBEDDING_BACKEND=fastembed`. CI checks that both
+engines produce matching vectors (cosine > 0.99), so documents embedded with one can be
+searched with the other.
 
-Render, Railway and Fly.io also work with the same Dockerfile. Their smallest free
-instances (512 MB) can run out of memory loading PyTorch, so pick at least 1 GB.
+1. **Database:** create a free project on [Neon](https://neon.tech) in **AWS US East 1**
+   and copy the direct connection string. The app enables `vector` itself.
+2. **App:** on [Render](https://render.com), **New → Blueprint**, pick this repo. It reads
+   `render.yaml` (Docker, `Dockerfile.render`, free plan). Paste the Neon string as
+   `DATABASE_URL` when asked.
+3. Open the service URL. With `SEED_ON_STARTUP=true` the 42 documents load on first start.
+
+Free services sleep after 15 minutes without traffic; the first request after that takes
+about a minute while the container starts. The database sits next to the app (US East)
+because every search queries it; the visitor's distance matters much less.
 
 ## Design notes and next steps
 

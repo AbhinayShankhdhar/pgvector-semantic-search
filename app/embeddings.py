@@ -58,6 +58,37 @@ class SentenceTransformerEmbedder:
         return normalize(vecs)
 
 
+class FastEmbedEmbedder:
+    """Same model, run with ONNX Runtime instead of PyTorch.
+
+    Uses ~5x less memory, so the app fits on small servers (e.g. Render's
+    512 MB free tier). Produces the same 384-d normalized vectors.
+    """
+
+    def __init__(self, model_name: str, expected_dim: int | None = None,
+                 cache_dir: str | None = None, threads: int | None = 1):
+        from fastembed import TextEmbedding  # lazy: optional dependency
+
+        self.model_name = model_name
+        self._model = TextEmbedding(model_name=model_name, cache_dir=cache_dir, threads=threads)
+        self.dim = len(next(iter(self._model.embed(["dimension probe"]))))
+        if expected_dim and self.dim != expected_dim:
+            raise ValueError(f"{model_name} produces {self.dim}-d vectors but EMBEDDING_DIM={expected_dim}.")
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        return normalize(np.stack(list(self._model.embed(texts))))
+
+
+def make_embedder(backend: str, model_name: str, expected_dim: int | None = None,
+                  cache_dir: str | None = None) -> Embedder:
+    """Pick the inference engine: 'sentence-transformers' (PyTorch) or 'fastembed' (ONNX)."""
+    if backend == "sentence-transformers":
+        return SentenceTransformerEmbedder(model_name, expected_dim=expected_dim)
+    if backend == "fastembed":
+        return FastEmbedEmbedder(model_name, expected_dim=expected_dim, cache_dir=cache_dir)
+    raise ValueError(f"Unknown EMBEDDING_BACKEND {backend!r}; use 'sentence-transformers' or 'fastembed'.")
+
+
 def document_text(title: str, content: str) -> str:
     """What gets embedded for a document: title + body."""
     return f"{title.strip()}. {content.strip()}"

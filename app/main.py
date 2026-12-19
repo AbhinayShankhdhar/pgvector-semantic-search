@@ -23,11 +23,12 @@ log = logging.getLogger("semantic-search")
 async def lifespan(app: FastAPI):
     # Heavy imports here so tests can import the app without them.
     from .db import make_pool
-    from .embeddings import SentenceTransformerEmbedder
+    from .embeddings import make_embedder
 
     s = get_settings()
-    log.info("loading embedding model %s", s.embedding_model)
-    embedder = SentenceTransformerEmbedder(s.embedding_model, expected_dim=s.embedding_dim)
+    log.info("loading embedding model %s (%s)", s.embedding_model, s.embedding_backend)
+    embedder = make_embedder(s.embedding_backend, s.embedding_model,
+                             expected_dim=s.embedding_dim, cache_dir=s.model_cache_dir)
     pool = make_pool(s.database_url)
     service = SearchService(pool, embedder, dim=s.embedding_dim, ef_search=s.hnsw_ef_search)
     service.init_schema(with_hnsw=True)

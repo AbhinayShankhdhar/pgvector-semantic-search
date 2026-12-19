@@ -86,3 +86,20 @@ def test_add_search_delete_roundtrip(svc):
     assert titles(svc.search("can I bring my puppy to work", k=1))[0] == "Pet policy"
     assert svc.delete(doc_id)
     assert svc.get(doc_id) is None
+
+
+def test_onnx_backend_matches_pytorch(svc):
+    """The Render deploy embeds queries with fastembed (ONNX) while documents may have
+    been embedded with sentence-transformers (PyTorch). The vectors must agree."""
+    pytest.importorskip("fastembed")
+    import numpy as np
+
+    from app.config import get_settings
+    from app.embeddings import FastEmbedEmbedder
+
+    onnx = FastEmbedEmbedder(get_settings().embedding_model, expected_dim=384)
+    texts = ["how do I cancel", "Refund policy. You can end your subscription at any time."]
+    a, b = svc.embedder.embed(texts), onnx.embed(texts)
+    cosines = (a * b).sum(axis=1)
+    print("pytorch vs onnx cosine:", cosines)
+    assert np.all(cosines > 0.99)

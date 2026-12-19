@@ -1,0 +1,14 @@
+# Render Blueprint: Dashboard > New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: pgvector-semantic-search
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # Render asks for it; paste your Neon connection string
+      - key: SEED_ON_STARTUP
+        value: "true"        # loads data/documents.json only if the table is empty
