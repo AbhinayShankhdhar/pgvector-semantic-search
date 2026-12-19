@@ -5,6 +5,7 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile.render
     plan: free
+    region: virginia
     healthCheckPath: /health
     autoDeploy: true
     envVars:
